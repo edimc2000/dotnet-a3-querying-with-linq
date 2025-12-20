@@ -104,7 +104,7 @@ internal partial class Program
             WriteLine("\nError: Invalid or missing required argument.");
             WriteLine("Usage:");
             WriteLine("     dotnet run 1   <for the answer to Q1>");
-            WriteLine("     dotnet run 2   <for the answer to>\n\n");
+            WriteLine("     dotnet run 2   <for the answer to Q2>\n\n");
         }
     }
 }
