@@ -1,16 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Spectre.Console;
-
-//using LinqWithEFCore;
-using System.Linq;
-using System.Text;
-using System.Text.Json;
 using Table = Spectre.Console.Table;
-
-
 namespace QueryingWithLinq;
-
 internal partial class Program
 {
     // file names for the serialized data 
@@ -33,44 +24,71 @@ internal partial class Program
     private static void Main(string[] args)
     {
         CreateDirectory(OutputPath);
-        string fullPathJsonFileProducts = Combine(OutputPath, JsonFileNameProducts);
-        string fullPathXmlFileProducts = Combine(OutputPath, XmlFileNameProducts);
-        string fullPathCsvFileProducts = Combine(OutputPath, CsvFileNameProducts);
-
-        string fullPathJsonFileCategories = Combine(OutputPath, JsonFileNameCategories);
-        string fullPathXmlFileCategories = Combine(OutputPath, XmlFileNameCategories);
-        string fullPathCsvFileCategories = Combine(OutputPath, CsvFileNameCategories);
-
 
         using NorthwindDb db = new();
         DbSet<Product> allProducts = db.Products;
         DbSet<Category> allCategories = db.Categories;
 
-        Serialize("JSON", allProducts, fullPathJsonFileProducts, JsonFileNameProducts);
-        Serialize("JSON", allCategories, fullPathJsonFileCategories, JsonFileNameCategories);
+        Serialize("JSON", allProducts, OutputPath, JsonFileNameProducts);
+        Serialize("JSON", allCategories, OutputPath, JsonFileNameCategories);
 
-        Serialize("XML", allProducts, fullPathXmlFileProducts, XmlFileNameProducts);
-        Serialize("XML", allCategories, fullPathXmlFileCategories, XmlFileNameCategories);
+        Serialize("XML", allProducts, OutputPath, XmlFileNameProducts);
+        Serialize("XML", allCategories, OutputPath, XmlFileNameCategories);
 
-        Serialize("CSV", allProducts, fullPathCsvFileProducts, CsvFileNameProducts);
-        Serialize("CSV", allCategories, fullPathCsvFileCategories, CsvFileNameCategories);
+        Serialize("CSV", allProducts, OutputPath, CsvFileNameProducts);
+        Serialize("CSV", allCategories, OutputPath, CsvFileNameCategories);
 
         Table table = new();
-        // Add two columns with markup for colors.
-        table.AddColumn("[yellow]Rank[/]");
-        table.AddColumn("[yellow]Size in bytes[/]");
-        table.AddColumn("[yellow]Filename[/]");
-        
-        int counter =  1;
+        table.AddColumn("Rank");
+        table.AddColumn("Size in bytes");
+        table.AddColumn("Filename");
+        int counter = 1;
 
         foreach (KeyValuePair<string, double> file in
                  SerializedFilesData.OrderBy(file => file.Value))
         {
-            table.AddRow($"{counter}", $"{file.Value}",file.Key);
+            table.AddRow($"{counter}", $"{file.Value}", file.Key);
             counter++;
         }
 
-
         AnsiConsole.Write(table);
+
+
+
+
+        //      
+        //using NorthwindDb db = new();
+        DbSet<Customer> allCustomers = db.Customers;
+
+        DisplayAllCities(allCustomers);
+
+        string inputCity = ReadLine();
+
+        IQueryable<Customer> sortedAndFilteredProducts = allCustomers
+            .Where(customer => customer.City.Equals(inputCity));
+
+        WriteLine(sortedAndFilteredProducts.ToQueryString());
+
+
+        WriteLine($"There are {sortedAndFilteredProducts.Count()} in {inputCity}:");
+
+        int itemCounter = 1; 
+
+        Table customerList = new();
+        customerList.AddColumn("Item");
+        customerList.AddColumn("Company Name");
+        customerList.AddColumn("Address");
+        customerList.AddColumn("Phone");
+
+        foreach (Customer customer in sortedAndFilteredProducts)
+        {
+            customerList.AddRow($"{itemCounter}", customer.CompanyName, customer.Address, $"{customer.Phone}");
+            itemCounter++;
+        }
+
+
+        AnsiConsole.Write(customerList);
+
+
     }
 }
