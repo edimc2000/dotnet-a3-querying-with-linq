@@ -14,22 +14,19 @@
 		<PackageReference Version="10.0.0" Include="Microsoft.EntityFrameworkCore.Sqlite" />
 		<!--To use SQL Server-->
 		<PackageReference Version="10.0.0" Include="Microsoft.EntityFrameworkCore.SqlServer" />
-
 		<!-- to use the ef tool -->
 		<PackageReference Version="10.0.0" Include="Microsoft.EntityFrameworkCore.Design" />
-
 		<!-- display formatting using spectre-->
 		<PackageReference Include="Spectre.Console" Version="0.51.1" />
 	</ItemGroup>
-	<ItemGroup>
-		<Using Include="System.Console" Static="true" />
-	</ItemGroup>
 
 	<ItemGroup>
+		<Using Include="Spectre.Console" Static="false" />
 		<Using Include="System.Console" Static="true" />
 		<Using Include="System.IO.Directory" Static="true" />
 		<Using Include="System.IO.Path" Static="true" />
 		<Using Include="System.Environment" Static="true" />
+		<Using Include="System.Text" Static="false" />
 	</ItemGroup>
 
 </Project>
