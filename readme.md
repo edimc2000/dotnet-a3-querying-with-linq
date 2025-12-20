@@ -100,7 +100,7 @@ dotnet run 1
 dotnet run 2
 ```
 
-![Database Query](screenshots/switch_2.png)
+![Database Query](screenshots/switch_3.png)
 
 ## Contact
 
