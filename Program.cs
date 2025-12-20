@@ -1,11 +1,14 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Spectre.Console;
-using System;
-using static System.Runtime.InteropServices.JavaScript.JSType;
-using Table = Spectre.Console.Table;
-
 namespace QueryingWithLinq;
 
+/// <summary>
+/// Main program for serializing database data and queries.
+/// </summary>
+/// <remarks>
+/// <para>Author: Eddie C.</para>
+/// <para>Version: 1.0</para>
+/// <para>Since: 2025</para>
+/// </remarks>
 internal partial class Program
 {
     // file names for the serialized data 
@@ -21,11 +24,12 @@ internal partial class Program
     private const string OutputFolderName = "Output";
     private static readonly string OutputPath = Combine(CurrentDirectory, OutputFolderName);
 
-    private static Dictionary<string, double> SerializedFilesData = new();
-    private static FileInfo currentFileInfo;
-    private static double currentFileSizeInBytes;
+    private static Dictionary<string, double> FileSizeByFileName = new();
 
-    private static async Task Main(string[] args)
+    private const int CitiesDisplayBoxWidth = 84;
+    private const int CitiesColumnWidth = 25;
+    private const int CitiesPerRow = 4;
+    private static void  Main(string[] args)
     {
         Clear();
         using NorthwindDb db = new();
@@ -39,14 +43,14 @@ internal partial class Program
             Formatting.DisplayTitle("Serialization", "all", 40);
             CreateDirectory(OutputPath);
 
-            Serialize("JSON", allProducts, OutputPath, JsonFileNameProducts);
-            Serialize("JSON", allCategories, OutputPath, JsonFileNameCategories);
+            SerializeToFile("JSON", allProducts, OutputPath, JsonFileNameProducts);
+            SerializeToFile("JSON", allCategories, OutputPath, JsonFileNameCategories);
 
-            Serialize("XML", allProducts, OutputPath, XmlFileNameProducts);
-            Serialize("XML", allCategories, OutputPath, XmlFileNameCategories);
+            SerializeToFile("XML", allProducts, OutputPath, XmlFileNameProducts);
+            SerializeToFile("XML", allCategories, OutputPath, XmlFileNameCategories);
 
-            Serialize("CSV", allProducts, OutputPath, CsvFileNameProducts);
-            Serialize("CSV", allCategories, OutputPath, CsvFileNameCategories);
+            SerializeToFile("CSV", allProducts, OutputPath, CsvFileNameProducts);
+            SerializeToFile("CSV", allCategories, OutputPath, CsvFileNameCategories);
 
             DisplayFilenamesAndSize();
             TeardownOnExit(OutputPath);

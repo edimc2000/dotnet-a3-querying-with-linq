@@ -1,5 +1,4 @@
-﻿using Table = Spectre.Console.Table;
-using Spectre.Console;
+﻿using Spectre.Console;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 using System.Text;
@@ -10,15 +9,21 @@ using CsvHelper.Configuration;
 using System.Text.Encodings.Web;
 using System.Text.Json.Serialization;
 using JsonShortcut = System.Text.Json.JsonSerializer;
+using Table = Spectre.Console.Table;
 
 namespace QueryingWithLinq;
 
+/// <summary>
+/// Main program for serializing database data and queries.
+/// </summary>
+/// <remarks>
+/// <para>Author: Eddie C.</para>
+/// <para>Version: 1.0</para>
+/// <para>Since: 2025</para>
+/// </remarks>
 internal partial class Program
 {
-    private const int CitiesDisplayBoxWidth = 84;
-    private const int CitiesColumnWidth = 25;
-    private const int CitiesPerRow = 4;
-
+    /// <summary>JSON serializer configuration options.</summary>
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         IncludeFields = true,
@@ -30,11 +35,16 @@ internal partial class Program
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
-    private static void Serialize<T>
+    /// <summary>Serializes a DbSet to file in CSV, XML, or JSON format.</summary>
+    /// <typeparam name="T">Entity type to serialize.</typeparam>
+    /// <param name="formatType">Format: "CSV", "XML", or "JSON".</param>
+    /// <param name="dataSet">Data to serialize.</param>
+    /// <param name="outputDirectory">Directory to save file.</param>
+    /// <param name="fileName">Output filename.</param>
+    private static void SerializeToFile<T>
         (string formatType, DbSet<T> dataSet, string outputDirectory, string fileName)
         where T : class
     {
-        FileStream fileStream;
         string filePath = Combine(outputDirectory, fileName);
         switch (formatType)
         {
@@ -43,45 +53,46 @@ internal partial class Program
                 {
                     Encoding = new UTF8Encoding(true)
                 };
-                using (TextWriter writer = new StreamWriter(filePath, false, csvConfiguration.Encoding))
+                using (TextWriter writer =
+                       new StreamWriter(filePath, false, csvConfiguration.Encoding))
                 using (CsvWriter csv = new(writer, csvConfiguration))
                 {
                     csv.WriteRecords(dataSet);
                 }
-
                 break;
 
             case "XML":
-                XmlSerializer serializeProductXml = new(dataSet.GetType());
-                using (fileStream = File.Create(filePath))
+                XmlSerializer xmlSerializer = new(dataSet.GetType());
+                using ( FileStream fileStream = File.Create(filePath))
                 {
-                    serializeProductXml.Serialize(fileStream, dataSet);
+                    xmlSerializer.Serialize(fileStream, dataSet);
                 }
-
                 break;
 
             case "JSON":
-                using (fileStream = File.Create(filePath))
+                using ( FileStream fileStream = File.Create(filePath))
                 {
                     JsonShortcut.Serialize(fileStream, dataSet, JsonOptions);
                 }
-
                 break;
 
             default:
+                WriteLine("Invalid format or parameters");
                 break;
         }
 
-        // add to dictionary for sorting 
-        currentFileInfo = new FileInfo(filePath);
-        currentFileSizeInBytes = currentFileInfo.Length;
-        SerializedFilesData.Add(fileName, currentFileSizeInBytes);
+        // add file entry to dictionary for sorting 
+        FileInfo currentFileInfo = new(filePath);
+        double currentFileSizeInBytes = currentFileInfo.Length;
+        FileSizeByFileName.Add(fileName, currentFileSizeInBytes);
     }
 
-
-    private static void DisplayCustomerCities(DbSet<Customer> data)
+    /// <summary>Displays unique customer cities in formatted columns.</summary>
+    /// <param name="customerData">Customer data source.</param>
+    /// <remarks>Shows distinct cities in a grid layout with box border.</remarks>
+    private static void DisplayCustomerCities(DbSet<Customer> customerData)
     {
-        IQueryable<string> uniqueCities = data
+        IQueryable<string> uniqueCities = customerData
             .Select(customer => customer.City)
             .Where(city => city != null)
             .Distinct()
@@ -102,9 +113,58 @@ internal partial class Program
             // Add new line at column boundary
             if ((i + 1) % CitiesPerRow == 0 || i == cities.Count - 1) WriteLine();
         }
-
         WriteLine(new string('─', CitiesDisplayBoxWidth));
     }
+
+
+
+    /// <summary>Displays customer search results in a table.</summary>
+    /// <param name="searchResults">Customer query results.</param>
+    /// <remarks>Shows company, address, city, country, and phone in formatted table.</remarks>
+    private static void DisplaySearchResults(IQueryable<Customer> searchResults)
+    {
+        int customerCounter = 1;
+        Table customerResultsTable = new();
+        customerResultsTable.AddColumn("Item");
+        customerResultsTable.AddColumn("Company Name");
+        customerResultsTable.AddColumn("Address");
+        customerResultsTable.AddColumn("City");
+        customerResultsTable.AddColumn("Country");
+        customerResultsTable.AddColumn("Phone");
+
+        foreach (Customer customer in searchResults)
+        {
+            customerResultsTable.AddRow($"{customerCounter}",
+                customer.CompanyName ?? "N/A",
+                customer.Address ?? "N/A",
+                customer.City ?? "N/A",
+                customer.Country ?? "N/A",
+                customer.Phone ?? "N/A");
+            customerCounter++;
+        }
+        AnsiConsole.Write(customerResultsTable);
+    }
+
+    /// <summary>Displays serialized file sizes in ranking order.</summary>
+    /// <remarks>Shows files ranked by size from smallest to largest.</remarks>
+    private static void DisplayFilenamesAndSize()
+    {
+        Table serializedFilesTable = new();
+        serializedFilesTable.AddColumn("Rank");
+        serializedFilesTable.AddColumn("Size in bytes");
+        serializedFilesTable.AddColumn("Filename");
+        int rank = 1;
+
+        foreach (KeyValuePair<string, double> fileEntry in
+                 FileSizeByFileName.OrderBy(entry => entry.Value))
+        {
+            serializedFilesTable.AddRow($"{rank}", $"{fileEntry.Value}", fileEntry.Key);
+            rank++;
+        }
+
+        AnsiConsole.Write(serializedFilesTable);
+    }
+
 
     // Copied from the previous code submission 
     /// <summary>Cleans up temporary files and directories.</summary>
@@ -120,7 +180,7 @@ internal partial class Program
                 if (ReadKey().Key == ConsoleKey.Y)
                 {
                     Delete(directory, true);
-                    WriteLine($"\nCleaned up: {GetFileName(directory)}");
+                    WriteLine($"\nCleaned up folder: {GetFileName(directory)}");
                 }
             }
         }
@@ -132,47 +192,5 @@ internal partial class Program
         }
 
         WriteLine("\n\n");
-    }
-
-
-    private static void DisplaySearchResults(IQueryable<Customer> data)
-    {
-        int customerCounter = 1;
-        Table customerList = new();
-        customerList.AddColumn("Item");
-        customerList.AddColumn("Company Name");
-        customerList.AddColumn("Address");
-        customerList.AddColumn("City");
-        customerList.AddColumn("Phone");
-
-        foreach (Customer customer in data)
-        {
-            customerList.AddRow($"{customerCounter}",
-                customer.CompanyName,
-                customer.Address,
-                customer.City,
-                $"{customer.Phone}");
-            customerCounter++;
-        }
-
-        AnsiConsole.Write(customerList);
-    }
-
-    private static void DisplayFilenamesAndSize()
-    {
-        Table serializedFilesTable = new();
-        serializedFilesTable.AddColumn("Rank");
-        serializedFilesTable.AddColumn("Size in bytes");
-        serializedFilesTable.AddColumn("Filename");
-        int rank = 1;
-
-        foreach (KeyValuePair<string, double> file in
-                 SerializedFilesData.OrderBy(file => file.Value))
-        {
-            serializedFilesTable.AddRow($"{rank}", $"{file.Value}", file.Key);
-            rank++;
-        }
-
-        AnsiConsole.Write(serializedFilesTable);
     }
 }
