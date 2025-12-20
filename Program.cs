@@ -70,13 +70,16 @@ internal partial class Program
             Formatting.DisplayTitle("Customer Search By City", "all", 80);
             DisplayCustomerCities(allCustomers);
             Write("\nInput the name of the city\t: ");
-            string cityInput  = ReadLine().Trim().ToUpper() ?? string.Empty;
+            string cityInput  = ReadLine()?.Trim()?.ToUpper() ?? string.Empty;
+            
+            // handle empty input to avoid showing all the records in the database
+            cityInput = cityInput.Length == 0 ? "<empty>" : cityInput; 
             
             IQueryable<Customer> queryCustomerByCity = allCustomers
                 .Where(customer =>  customer.City.ToUpper().StartsWith(cityInput ))
                 .OrderBy(customer => customer.City);
 
-            WriteLine($"You are searching for customers from cities starting with '{cityInput}...'\n\n");
+            WriteLine($"You are searching for customers from cities starting with '{cityInput}'...\n\n");
             switch (queryCustomerByCity.Count())
             {
                 case int n when n > 1:
