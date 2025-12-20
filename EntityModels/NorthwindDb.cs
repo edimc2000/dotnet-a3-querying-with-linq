@@ -32,7 +32,7 @@ public partial class NorthwindDb : DbContext
     //- see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection
     // strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
     {
-    optionsBuilder.UseSqlite("Data Source=db/Northwind.db");
+    optionsBuilder.UseSqlite("Data Source=database/Northwind.db");
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
