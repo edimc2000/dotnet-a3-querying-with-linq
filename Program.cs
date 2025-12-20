@@ -1,7 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Spectre.Console;
+using System;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 using Table = Spectre.Console.Table;
+
 namespace QueryingWithLinq;
+
 internal partial class Program
 {
     // file names for the serialized data 
@@ -21,7 +25,7 @@ internal partial class Program
     private static FileInfo FileInfo;
     private static double FileSizeInBytes;
 
-    private static void Main(string[] args)
+    private static async Task Main(string[] args)
     {
         Clear();
         using NorthwindDb db = new();
@@ -35,7 +39,7 @@ internal partial class Program
             Formatting.DisplayTitle("Serialization", "all", 40);
             WriteLine(args.Length);
             CreateDirectory(OutputPath);
-            
+
             Serialize("JSON", allProducts, OutputPath, JsonFileNameProducts);
             Serialize("JSON", allCategories, OutputPath, JsonFileNameCategories);
 
@@ -45,70 +49,47 @@ internal partial class Program
             Serialize("CSV", allProducts, OutputPath, CsvFileNameProducts);
             Serialize("CSV", allCategories, OutputPath, CsvFileNameCategories);
 
-            Table table = new();
-            table.AddColumn("Rank");
-            table.AddColumn("Size in bytes");
-            table.AddColumn("Filename");
-            int counter = 1;
-
-            foreach (KeyValuePair<string, double> file in
-                     SerializedFilesData.OrderBy(file => file.Value))
-            {
-                table.AddRow($"{counter}", $"{file.Value}", file.Key);
-            
-                counter++;
-            }
-
-            AnsiConsole.Write(table);
+            DisplayTable1();
             TeardownOnExit(OutputPath);
         }
 
         else if (args.Length > 0 && args[0].Equals("2"))
         {
-           
-            Formatting.DisplayTitle("Customer Search By City", "all",80);
+            Formatting.DisplayTitle("Customer Search By City", "all", 80);
 
-            //      
-            //using NorthwindDb db = new();
+            DisplayCities(allCustomers);
+            WriteLine();
+            Write("Input the name of the city\t: ");
+            string inputCity = ReadLine().Trim().ToUpper();
+            WriteLine("\n\n");
+            IQueryable<Customer> queryCustomerByCity = allCustomers
+                .Where(customer =>  customer.City.ToUpper().StartsWith(inputCity));
 
-            DisplayAllCities(allCustomers);
-
-            string inputCity = ReadLine();
-
-            IQueryable<Customer> sortedAndFilteredProducts = allCustomers
-                .Where(customer => customer.City.Equals(inputCity));
-
-            //WriteLine(sortedAndFilteredProducts.ToQueryString());
-
-
-            WriteLine($"There are {sortedAndFilteredProducts.Count()} in {inputCity}:");
-
-            int itemCounter = 1; 
-
-            Table customerList = new();
-            customerList.AddColumn("Item");
-            customerList.AddColumn("Company Name");
-            customerList.AddColumn("Address");
-            customerList.AddColumn("Phone");
-
-            foreach (Customer customer in sortedAndFilteredProducts)
+            switch (queryCustomerByCity.Count())
             {
-                customerList.AddRow($"{itemCounter}", customer.CompanyName, customer.Address, $"{customer.Phone}");
-                itemCounter++;
+                case int n when n > 1:
+                    WriteLine(
+                        $"There are {queryCustomerByCity.Count()} customers in '{inputCity}'.");
+                    DisplayTable2(queryCustomerByCity);
+                    break;
+                case 1:
+                    WriteLine(
+                        $"There is {queryCustomerByCity.Count()} customer in '{inputCity}'.");
+                    DisplayTable2(queryCustomerByCity);
+                    break;
+                default:
+                    WriteLine(
+                        $"There are no customers in '{(inputCity.Length == 0 ? "<empty>" : inputCity)}'.");
+                    break;
             }
-
-
-            AnsiConsole.Write(customerList);
-
-
+            WriteLine("\n\n");
         }
         else
         {
-            WriteLine("invalid arguments");
+            WriteLine("\nError: Invalid or missing required argument.");
+            WriteLine("Usage:");
+            WriteLine("     dotnet run 1   <for the answer to Q1>");
+            WriteLine("     dotnet run 2   <for the answer to>\n\n");
         }
-
-
-
-
     }
 }
