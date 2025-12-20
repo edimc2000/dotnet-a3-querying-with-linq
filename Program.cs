@@ -23,12 +23,22 @@ internal partial class Program
     // output path
     private const string OutputFolderName = "Output";
     private static readonly string OutputPath = Combine(CurrentDirectory, OutputFolderName);
-
+    
+    // a dictionary for sorting file size
     private static Dictionary<string, double> FileSizeByFileName = new();
 
+    // program specific formatting variables 
     private const int CitiesDisplayBoxWidth = 84;
     private const int CitiesColumnWidth = 25;
     private const int CitiesPerRow = 4;
+
+
+    /// <summary>Main entry point for the application.</summary>
+    /// <param name="args">Command line arguments.</param>
+    /// <remarks>
+    /// Argument 1: Serialize database data to multiple formats.
+    /// Argument 2: Search customers by city prefix.
+    /// </remarks>
     private static void  Main(string[] args)
     {
         Clear();
@@ -36,7 +46,6 @@ internal partial class Program
         DbSet<Product> allProducts = db.Products;
         DbSet<Category> allCategories = db.Categories;
         DbSet<Customer> allCustomers = db.Customers;
-
 
         if (args.Length > 0 && args[0].Equals("1"))
         {
@@ -59,31 +68,30 @@ internal partial class Program
         else if (args.Length > 0 && args[0].Equals("2"))
         {
             Formatting.DisplayTitle("Customer Search By City", "all", 80);
-
             DisplayCustomerCities(allCustomers);
-            WriteLine();
-            Write("Input the name of the city\t: ");
-            string inputCity = ReadLine().Trim().ToUpper();
-            WriteLine("\n\n");
+            Write("\nInput the name of the city\t: ");
+            string cityInput  = ReadLine().Trim().ToUpper() ?? string.Empty;
+            
             IQueryable<Customer> queryCustomerByCity = allCustomers
-                .Where(customer =>  customer.City.ToUpper().StartsWith(inputCity))
+                .Where(customer =>  customer.City.ToUpper().StartsWith(cityInput ))
                 .OrderBy(customer => customer.City);
 
+            WriteLine($"You are searching for customers from cities starting with '{cityInput}...'\n\n");
             switch (queryCustomerByCity.Count())
             {
                 case int n when n > 1:
                     WriteLine(
-                        $"There are {queryCustomerByCity.Count()} customers in '{inputCity}'.");
+                        $"There are {queryCustomerByCity.Count()} customers in cities starting with '{cityInput }'.");
                     DisplaySearchResults(queryCustomerByCity);
                     break;
                 case 1:
                     WriteLine(
-                        $"There is {queryCustomerByCity.Count()} customer in '{inputCity}'.");
+                        $"There is {queryCustomerByCity.Count()} customer in a city starting with '{cityInput }'.");
                     DisplaySearchResults(queryCustomerByCity);
                     break;
                 default:
                     WriteLine(
-                        $"There are no customers in '{(inputCity.Length == 0 ? "<empty>" : inputCity)}'.");
+                        $"There are no customers in '{(cityInput .Length == 0 ? "<empty>" : cityInput )}'.");
                     break;
             }
             WriteLine("\n\n");
