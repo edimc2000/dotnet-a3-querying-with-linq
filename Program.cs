@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+
 namespace QueryingWithLinq;
 
 /// <summary>
@@ -23,7 +24,7 @@ internal partial class Program
     // output path
     private const string OutputFolderName = "Output";
     private static readonly string OutputPath = Combine(CurrentDirectory, OutputFolderName);
-    
+
     // a dictionary for sorting file size
     private static Dictionary<string, double> FileSizeByFileName = new();
 
@@ -39,7 +40,7 @@ internal partial class Program
     /// Argument 1: Serialize database data to multiple formats.
     /// Argument 2: Search customers by city prefix.
     /// </remarks>
-    private static void  Main(string[] args)
+    private static void Main(string[] args)
     {
         Clear();
         using NorthwindDb db = new();
@@ -69,32 +70,54 @@ internal partial class Program
         {
             Formatting.DisplayTitle("Customer Search By City", "all", 80);
             DisplayCustomerCities(allCustomers);
-            Write("\nInput the name of the city\t: ");
-            string cityInput  = ReadLine()?.Trim()?.ToUpper() ?? string.Empty;
+            Write("\nInput the name of the city or * for all\t: ");
             
+            string rawInput = ReadLine()?.Trim() ?? string.Empty;
+            string cityInput = rawInput.ToUpper();
+            string displayCity; // For display purposes
+            string searchCity;
+
             // handle empty input to avoid showing all the records in the database
-            cityInput = cityInput.Length == 0 ? "<empty>" : cityInput; 
+            // wildcard search '*' to show all customers with cities
+            if (string.IsNullOrEmpty(cityInput))
+            {
+                WriteLine("\nError: City name cannot be empty. Use * to show all cities.\n\n");
+                return;
+            }
+            else if (cityInput == "*")
+            {
+                displayCity = "all cities";
+                searchCity = string.Empty; 
+            }
+            else
+            {
+                displayCity = cityInput;
+                searchCity = cityInput;
+            }
             
             IQueryable<Customer> queryCustomerByCity = allCustomers
-                .Where(customer =>  customer.City.ToUpper().StartsWith(cityInput ))
+                .Where(customer =>
+                    searchCity == string.Empty || // Show all if search is empty
+                    (customer.City != null && customer.City.ToUpper().StartsWith(searchCity)))
                 .OrderBy(customer => customer.City);
 
-            WriteLine($"You are searching for customers from cities starting with '{cityInput}'...\n\n");
+            WriteLine(
+                $"You are searching for customers from cities starting with '{displayCity}'...\n\n");
             switch (queryCustomerByCity.Count())
             {
                 case int n when n > 1:
                     WriteLine(
-                        $"There are {queryCustomerByCity.Count()} customers in cities starting with '{cityInput }'.");
+                        $"There are {queryCustomerByCity.Count()} customers in cities starting with '{displayCity}'.");
                     DisplaySearchResults(queryCustomerByCity);
                     break;
                 case 1:
                     WriteLine(
-                        $"There is {queryCustomerByCity.Count()} customer in a city starting with '{cityInput }'.");
+                        $"There is {queryCustomerByCity.Count()} customer in a city starting with '{displayCity}'.");
                     DisplaySearchResults(queryCustomerByCity);
                     break;
                 default:
                     WriteLine(
-                        $"There are no customers in '{(cityInput .Length == 0 ? "<empty>" : cityInput )}'.");
+                        $"There are no customers in '{(cityInput.Length == 0 ? "<empty>" : displayCity)}'.");
                     break;
             }
             WriteLine("\n\n");
