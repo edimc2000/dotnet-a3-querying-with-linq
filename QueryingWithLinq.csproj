@@ -17,7 +17,9 @@
 
 		<!-- to use the ef tool -->
 		<PackageReference Version="10.0.0" Include="Microsoft.EntityFrameworkCore.Design" />
-		<PackageReference Include="protobuf-net" Version="3.2.56" />
+
+		<!-- display formatting using spectre-->
+		<PackageReference Include="Spectre.Console" Version="0.51.1" />
 	</ItemGroup>
 	<ItemGroup>
 		<Using Include="System.Console" Static="true" />
@@ -29,6 +31,7 @@
 		<Using Include="System.IO.Path" Static="true" />
 		<Using Include="System.Environment" Static="true" />
 	</ItemGroup>
+
 
 
 </Project>

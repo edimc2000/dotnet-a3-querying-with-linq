@@ -347,3 +347,4 @@ FodyWeavers.xsd
 /*.Tests*
 /Properties
 /HtmlReport
+/Output
