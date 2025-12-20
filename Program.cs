@@ -63,7 +63,8 @@ internal partial class Program
             string inputCity = ReadLine().Trim().ToUpper();
             WriteLine("\n\n");
             IQueryable<Customer> queryCustomerByCity = allCustomers
-                .Where(customer =>  customer.City.ToUpper().StartsWith(inputCity));
+                .Where(customer =>  customer.City.ToUpper().StartsWith(inputCity))
+                .OrderBy(customer => customer.City);
 
             switch (queryCustomerByCity.Count())
             {
