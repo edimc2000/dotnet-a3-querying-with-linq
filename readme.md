@@ -12,8 +12,8 @@ A .NET console application for serializing database data and querying customer i
 │   Program.cs
 │   Program.Function.cs
 │   readme.md
-│   SerializingShapes.csproj
-│   SerializingShapes.slnx
+│   QueryingWithLinq.csproj
+│   QueryingWithLinq.slnx
 └───support
 │      AnsiColorCodes.cs
 │      Formatting.cs
@@ -32,10 +32,10 @@ A .NET console application for serializing database data and querying customer i
 
 
 **_Files are located at the project root:_**
-* **DotNetA1Regex.csproj**
+* **QueryingWithLinq.csproj**
   * Project file for the console application (targets .NET 10).
 
-* **DotNetA1Regex.slnx**
+* **QueryingWithLinq.slnx**
   * Solution file for opening the project in Visual Studio.
 
 * **.gitignore**
@@ -66,7 +66,7 @@ A .NET console application for serializing database data and querying customer i
 ## Requirements
 
 - .NET SDK: Version 10.0.100
-- No external libraries
+- Some external libraries for csv and spectre console display 
 - ANSI-capable terminal (optional, for colors)
 
 ## Build and Run (powershell)
