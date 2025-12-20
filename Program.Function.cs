@@ -66,36 +66,12 @@ internal partial class Program
 
         FileInfo = new FileInfo(filePath);
         FileSizeInBytes = FileInfo.Length;
+
         SerializedFilesData.Add(file, FileSizeInBytes);
     }
 
 
-    private static void FilterAndSort()
-    {
-        //SectionTitle("Filter and sort");
-        using NorthwindDb db = new();
-        DbSet<Product> allProducts = db.Products;
-        //IQueryable<Product> filteredProducts =
-        //    allProducts.Where(product => product.UnitPrice < 10);
-        //IOrderedQueryable<Product> sortedAndFilteredProducts =
-        //    filteredProducts.OrderByDescending(product => product.UnitPrice);
 
-
-        IQueryable<Product> sortedAndFilteredProducts = allProducts
-            .Where(product => product.UnitPrice < 10)
-            .OrderByDescending(product => product.UnitPrice);
-
-
-        WriteLine("Products that cost less than $10:");
-        WriteLine(sortedAndFilteredProducts.ToQueryString());
-        foreach (Product p in sortedAndFilteredProducts)
-            WriteLine("{0}: {1} costs {2:$#,##0.00}",
-                p.ProductId,
-                p.ProductName,
-                p.UnitPrice);
-
-        WriteLine();
-    }
 
 
     private static void DisplayAllCities(DbSet<Customer> data)
@@ -109,7 +85,7 @@ internal partial class Program
         WriteLine(uniqueCities.ToQueryString());
         WriteLine(new string('=', 110) );
         int columnWidth = 25;
-        int itemsPerRow = 5;
+        int itemsPerRow = 4;
 
         List<string> cities = uniqueCities.ToList();
 
@@ -128,5 +104,32 @@ internal partial class Program
             }
         }
         WriteLine(new string('=', 110) );
+    }
+
+
+
+    /// <summary>Cleans up temporary files and directories.</summary>
+    /// <param name="directory">The directory to clean up.</param>
+    internal static void TeardownOnExit(string directory)
+    {
+        try
+        {
+            if (Directory.Exists(directory))
+            {
+                Write("   Clean up temporary files? (Y for Yes / Any key for No) : ");
+                if (ReadKey().Key == ConsoleKey.Y)
+                {
+                    Delete(directory, true);
+                    WriteLine($"\n   Cleaned up: {GetFileName(directory)}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            WriteLine($"\n   Warning: Could not clean up: {GetFileName(directory)} folder\n" +
+                      $"   {ex.Message}");
+        }
+
+        WriteLine("\n\n"); 
     }
 }

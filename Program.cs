@@ -23,71 +23,91 @@ internal partial class Program
 
     private static void Main(string[] args)
     {
-        CreateDirectory(OutputPath);
-
+        Clear();
         using NorthwindDb db = new();
         DbSet<Product> allProducts = db.Products;
         DbSet<Category> allCategories = db.Categories;
-
-        Serialize("JSON", allProducts, OutputPath, JsonFileNameProducts);
-        Serialize("JSON", allCategories, OutputPath, JsonFileNameCategories);
-
-        Serialize("XML", allProducts, OutputPath, XmlFileNameProducts);
-        Serialize("XML", allCategories, OutputPath, XmlFileNameCategories);
-
-        Serialize("CSV", allProducts, OutputPath, CsvFileNameProducts);
-        Serialize("CSV", allCategories, OutputPath, CsvFileNameCategories);
-
-        Table table = new();
-        table.AddColumn("Rank");
-        table.AddColumn("Size in bytes");
-        table.AddColumn("Filename");
-        int counter = 1;
-
-        foreach (KeyValuePair<string, double> file in
-                 SerializedFilesData.OrderBy(file => file.Value))
-        {
-            table.AddRow($"{counter}", $"{file.Value}", file.Key);
-            counter++;
-        }
-
-        AnsiConsole.Write(table);
-
-
-
-
-        //      
-        //using NorthwindDb db = new();
         DbSet<Customer> allCustomers = db.Customers;
 
-        DisplayAllCities(allCustomers);
 
-        string inputCity = ReadLine();
-
-        IQueryable<Customer> sortedAndFilteredProducts = allCustomers
-            .Where(customer => customer.City.Equals(inputCity));
-
-        WriteLine(sortedAndFilteredProducts.ToQueryString());
-
-
-        WriteLine($"There are {sortedAndFilteredProducts.Count()} in {inputCity}:");
-
-        int itemCounter = 1; 
-
-        Table customerList = new();
-        customerList.AddColumn("Item");
-        customerList.AddColumn("Company Name");
-        customerList.AddColumn("Address");
-        customerList.AddColumn("Phone");
-
-        foreach (Customer customer in sortedAndFilteredProducts)
+        if (args.Length > 0 && args[0].Equals("1"))
         {
-            customerList.AddRow($"{itemCounter}", customer.CompanyName, customer.Address, $"{customer.Phone}");
-            itemCounter++;
+            Formatting.DisplayTitle("Serialization", "all", 40);
+            WriteLine(args.Length);
+            CreateDirectory(OutputPath);
+            
+            Serialize("JSON", allProducts, OutputPath, JsonFileNameProducts);
+            Serialize("JSON", allCategories, OutputPath, JsonFileNameCategories);
+
+            Serialize("XML", allProducts, OutputPath, XmlFileNameProducts);
+            Serialize("XML", allCategories, OutputPath, XmlFileNameCategories);
+
+            Serialize("CSV", allProducts, OutputPath, CsvFileNameProducts);
+            Serialize("CSV", allCategories, OutputPath, CsvFileNameCategories);
+
+            Table table = new();
+            table.AddColumn("Rank");
+            table.AddColumn("Size in bytes");
+            table.AddColumn("Filename");
+            int counter = 1;
+
+            foreach (KeyValuePair<string, double> file in
+                     SerializedFilesData.OrderBy(file => file.Value))
+            {
+                table.AddRow($"{counter}", $"{file.Value}", file.Key);
+            
+                counter++;
+            }
+
+            AnsiConsole.Write(table);
+            TeardownOnExit(OutputPath);
+        }
+
+        else if (args.Length > 0 && args[0].Equals("2"))
+        {
+           
+            Formatting.DisplayTitle("Customer Search By City", "all",80);
+
+            //      
+            //using NorthwindDb db = new();
+
+            DisplayAllCities(allCustomers);
+
+            string inputCity = ReadLine();
+
+            IQueryable<Customer> sortedAndFilteredProducts = allCustomers
+                .Where(customer => customer.City.Equals(inputCity));
+
+            //WriteLine(sortedAndFilteredProducts.ToQueryString());
+
+
+            WriteLine($"There are {sortedAndFilteredProducts.Count()} in {inputCity}:");
+
+            int itemCounter = 1; 
+
+            Table customerList = new();
+            customerList.AddColumn("Item");
+            customerList.AddColumn("Company Name");
+            customerList.AddColumn("Address");
+            customerList.AddColumn("Phone");
+
+            foreach (Customer customer in sortedAndFilteredProducts)
+            {
+                customerList.AddRow($"{itemCounter}", customer.CompanyName, customer.Address, $"{customer.Phone}");
+                itemCounter++;
+            }
+
+
+            AnsiConsole.Write(customerList);
+
+
+        }
+        else
+        {
+            WriteLine("invalid arguments");
         }
 
 
-        AnsiConsole.Write(customerList);
 
 
     }
