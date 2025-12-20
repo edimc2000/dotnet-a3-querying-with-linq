@@ -15,6 +15,10 @@ namespace QueryingWithLinq;
 
 internal partial class Program
 {
+    private const int CitiesDisplayBoxWidth = 84;
+    private const int CitiesColumnWidth = 25;
+    private const int CitiesPerRow = 4;
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         IncludeFields = true,
@@ -27,30 +31,31 @@ internal partial class Program
     };
 
     private static void Serialize<T>
-        (string type, DbSet<T> data, string path, string file) where T : class
+        (string formatType, DbSet<T> dataSet, string outputDirectory, string fileName)
+        where T : class
     {
         FileStream fileStream;
-        string filePath = Combine(path, file);
-        switch (type)
+        string filePath = Combine(outputDirectory, fileName);
+        switch (formatType)
         {
             case "CSV":
-                CsvConfiguration config = new(CultureInfo.InvariantCulture)
+                CsvConfiguration csvConfiguration = new(CultureInfo.InvariantCulture)
                 {
                     Encoding = new UTF8Encoding(true)
                 };
-                using (TextWriter writer = new StreamWriter(filePath, false, config.Encoding))
-                using (CsvWriter csv = new(writer, config))
+                using (TextWriter writer = new StreamWriter(filePath, false, csvConfiguration.Encoding))
+                using (CsvWriter csv = new(writer, csvConfiguration))
                 {
-                    csv.WriteRecords(data);
+                    csv.WriteRecords(dataSet);
                 }
 
                 break;
 
             case "XML":
-                XmlSerializer serializeProductXml = new(data.GetType());
+                XmlSerializer serializeProductXml = new(dataSet.GetType());
                 using (fileStream = File.Create(filePath))
                 {
-                    serializeProductXml.Serialize(fileStream, data);
+                    serializeProductXml.Serialize(fileStream, dataSet);
                 }
 
                 break;
@@ -58,8 +63,7 @@ internal partial class Program
             case "JSON":
                 using (fileStream = File.Create(filePath))
                 {
-                    JsonShortcut.Serialize(fileStream, data, JsonOptions);
-                    // No need for Flush() when using 'using'
+                    JsonShortcut.Serialize(fileStream, dataSet, JsonOptions);
                 }
 
                 break;
@@ -69,13 +73,13 @@ internal partial class Program
         }
 
         // add to dictionary for sorting 
-        FileInfo = new FileInfo(filePath);
-        FileSizeInBytes = FileInfo.Length;
-        SerializedFilesData.Add(file, FileSizeInBytes);
+        currentFileInfo = new FileInfo(filePath);
+        currentFileSizeInBytes = currentFileInfo.Length;
+        SerializedFilesData.Add(fileName, currentFileSizeInBytes);
     }
 
 
-    private static void DisplayCities(DbSet<Customer> data)
+    private static void DisplayCustomerCities(DbSet<Customer> data)
     {
         IQueryable<string> uniqueCities = data
             .Select(customer => customer.City)
@@ -83,25 +87,23 @@ internal partial class Program
             .Distinct()
             .OrderBy(city => city);
 
-        int boxWidth = 84;
-        int columnWidth = 25;
-        int itemsPerRow = 4;
-        WriteLine(new string('─', boxWidth));
+
+        WriteLine(new string('─', CitiesDisplayBoxWidth));
         List<string> cities = uniqueCities.ToList();
 
         for (int i = 0; i < cities.Count; i++)
         {
             // Format each item
-            string formatted = string.Format(" {0,-" + (columnWidth - 4) + "}",
+            string formatted = string.Format(" {0,-" + (CitiesColumnWidth - 4) + "}",
                 cities[i]);
 
             Write(formatted);
 
             // Add new line at column boundary
-            if ((i + 1) % itemsPerRow == 0 || i == cities.Count - 1) WriteLine();
+            if ((i + 1) % CitiesPerRow == 0 || i == cities.Count - 1) WriteLine();
         }
 
-        WriteLine(new string('─', boxWidth));
+        WriteLine(new string('─', CitiesDisplayBoxWidth));
     }
 
     // Copied from the previous code submission 
@@ -133,9 +135,9 @@ internal partial class Program
     }
 
 
-    private static void DisplayTable2(IQueryable<Customer> data)
+    private static void DisplaySearchResults(IQueryable<Customer> data)
     {
-        int counter = 1;
+        int customerCounter = 1;
         Table customerList = new();
         customerList.AddColumn("Item");
         customerList.AddColumn("Company Name");
@@ -145,32 +147,32 @@ internal partial class Program
 
         foreach (Customer customer in data)
         {
-            customerList.AddRow($"{counter}",
+            customerList.AddRow($"{customerCounter}",
                 customer.CompanyName,
                 customer.Address,
                 customer.City,
                 $"{customer.Phone}");
-            counter++;
+            customerCounter++;
         }
 
         AnsiConsole.Write(customerList);
     }
 
-    private static void DisplayTable1()
+    private static void DisplayFilenamesAndSize()
     {
-        Table table = new();
-        table.AddColumn("Rank");
-        table.AddColumn("Size in bytes");
-        table.AddColumn("Filename");
-        int counter = 1;
+        Table serializedFilesTable = new();
+        serializedFilesTable.AddColumn("Rank");
+        serializedFilesTable.AddColumn("Size in bytes");
+        serializedFilesTable.AddColumn("Filename");
+        int rank = 1;
 
         foreach (KeyValuePair<string, double> file in
                  SerializedFilesData.OrderBy(file => file.Value))
         {
-            table.AddRow($"{counter}", $"{file.Value}", file.Key);
-            counter++;
+            serializedFilesTable.AddRow($"{rank}", $"{file.Value}", file.Key);
+            rank++;
         }
 
-        AnsiConsole.Write(table);
+        AnsiConsole.Write(serializedFilesTable);
     }
 }

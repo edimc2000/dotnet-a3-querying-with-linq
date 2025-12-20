@@ -22,8 +22,8 @@ internal partial class Program
     private static readonly string OutputPath = Combine(CurrentDirectory, OutputFolderName);
 
     private static Dictionary<string, double> SerializedFilesData = new();
-    private static FileInfo FileInfo;
-    private static double FileSizeInBytes;
+    private static FileInfo currentFileInfo;
+    private static double currentFileSizeInBytes;
 
     private static async Task Main(string[] args)
     {
@@ -37,7 +37,6 @@ internal partial class Program
         if (args.Length > 0 && args[0].Equals("1"))
         {
             Formatting.DisplayTitle("Serialization", "all", 40);
-            WriteLine(args.Length);
             CreateDirectory(OutputPath);
 
             Serialize("JSON", allProducts, OutputPath, JsonFileNameProducts);
@@ -49,7 +48,7 @@ internal partial class Program
             Serialize("CSV", allProducts, OutputPath, CsvFileNameProducts);
             Serialize("CSV", allCategories, OutputPath, CsvFileNameCategories);
 
-            DisplayTable1();
+            DisplayFilenamesAndSize();
             TeardownOnExit(OutputPath);
         }
 
@@ -57,7 +56,7 @@ internal partial class Program
         {
             Formatting.DisplayTitle("Customer Search By City", "all", 80);
 
-            DisplayCities(allCustomers);
+            DisplayCustomerCities(allCustomers);
             WriteLine();
             Write("Input the name of the city\t: ");
             string inputCity = ReadLine().Trim().ToUpper();
@@ -71,12 +70,12 @@ internal partial class Program
                 case int n when n > 1:
                     WriteLine(
                         $"There are {queryCustomerByCity.Count()} customers in '{inputCity}'.");
-                    DisplayTable2(queryCustomerByCity);
+                    DisplaySearchResults(queryCustomerByCity);
                     break;
                 case 1:
                     WriteLine(
                         $"There is {queryCustomerByCity.Count()} customer in '{inputCity}'.");
-                    DisplayTable2(queryCustomerByCity);
+                    DisplaySearchResults(queryCustomerByCity);
                     break;
                 default:
                     WriteLine(
